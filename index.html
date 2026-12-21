@@ -1014,7 +1014,23 @@ enum KeyUsage { "encrypt", "decrypt", "sign", "verify", "deriveKey", "deriveBits
           </li>
           <li>
             <dl class="switch">
-              <dt>If |operation| is "`deriveKey`" or "`unwrapKey`":</dt>
+              <dt>If |operation| is "`deriveKey`":</dt>
+              <dd>
+                <p>
+                  If <a data-cite="webcrypto#dfn-normalize-an-algorithm">normalizing</a>
+                  |additionalAlgorithm| with `op` set to "`importKey`" results in an error,
+                  or [= determine support from operation steps | determining support from operation steps =]
+                  with `op` set to "`importKey`", `normalizedAlgorithm` set to
+                  the result, and `length` set to null returns false,
+                  return false.
+                </p>
+                <p class="note">
+                  Unknown parameters of |additionalAlgorithm| are instead checked below,
+                  using the "`get key length`" parameters, which are a superset of
+                  the "`importKey`" parameters for all algorithms.
+                </p>
+              </dd>
+              <dt>If |operation| is "`unwrapKey`":</dt>
               <dd>
                 <p>
                   If the result of [= check support for an algorithm | checking support for an algorithm =]
@@ -1071,6 +1087,13 @@ enum KeyUsage { "encrypt", "decrypt", "sign", "verify", "deriveKey", "deriveBits
                   <li>
                     <p>
                       If an error occurred, return false.
+                    </p>
+                  </li>
+                  <li>
+                    <p>
+                      If the result of [= check for unknown algorithm parameters | checking for unknown algorithm parameters =]
+                      with `alg` set to |additionalAlgorithm| and `normalizedAlgorithm` set to
+                      |normalizedAdditionalAlgorithm| is false, return false.
                     </p>
                   </li>
                   <li>
@@ -1186,6 +1209,13 @@ enum KeyUsage { "encrypt", "decrypt", "sign", "verify", "deriveKey", "deriveBits
                 </li>
                 <li>
                   <p>
+                    If the result of [= check for unknown algorithm parameters | checking for unknown algorithm parameters =]
+                    with `alg` set to |alg| and `normalizedAlgorithm` set to
+                    |normalizedAlgorithm| is false, return false.
+                  </p>
+                </li>
+                <li>
+                  <p>
                     If the cryptographic algorithm identified by |normalizedAlgorithm|
                     does not support deriving a public key from a private key,
                     then return false.
@@ -1239,9 +1269,58 @@ enum KeyUsage { "encrypt", "decrypt", "sign", "verify", "deriveKey", "deriveBits
         </li>
         <li>
           <p>
+            If the result of [= check for unknown algorithm parameters | checking for unknown algorithm parameters =]
+            with `alg` set to |alg| and `normalizedAlgorithm` set to
+            |normalizedAlgorithm| is false, return false.
+          </p>
+        </li>
+        <li>
+          <p>
             Return the result of [= determine support from operation steps | determining support from operation steps =],
             with `op` set to |op|, `normalizedAlgorithm` set to |normalizedAlgorithm|,
             and `length` set to |length|.
+          </p>
+        </li>
+      </ol>
+      <p>
+        The <dfn id="dfn-check-for-unknown-algorithm-parameters">check for unknown algorithm parameters</dfn> algorithm
+        checks whether an {{AlgorithmIdentifier}} |alg| contains any parameters
+        that were not recognized when normalizing it to |normalizedAlgorithm|,
+        such as parameters added by future versions of this specification.
+        It behaves as follows:
+      </p>
+      <ol>
+        <li>
+          <p>
+            If |alg| is not an object, return true.
+          </p>
+        </li>
+        <li>
+          <p>
+            For each own property key |key| of |alg| that is a string:
+          </p>
+          <ol>
+            <li>
+              <p>
+                If |key| is not the identifier of a member of the IDL dictionary type
+                that |alg| was converted to when normalizing it (or one of its inherited dictionaries),
+                return false.
+              </p>
+            </li>
+            <li>
+              <p>
+                If that member is of the type {{HashAlgorithmIdentifier}} or {{AlgorithmIdentifier}}
+                and is present on |normalizedAlgorithm|, and the result of
+                [= check for unknown algorithm parameters | checking for unknown algorithm parameters =]
+                with `alg` set to the |key| property of |alg| and `normalizedAlgorithm` set to
+                the corresponding member of |normalizedAlgorithm| is false, return false.
+              </p>
+            </li>
+          </ol>
+        </li>
+        <li>
+          <p>
+            Return true.
           </p>
         </li>
       </ol>
